@@ -10,6 +10,7 @@ import { formatBytes, fmtDateTime, useCreatorDashboard } from "@/lib/creator-api
 import { getImageUrl, useGetMe } from "@/lib/api-client";
 import { influencerMayOpenPath } from "@/lib/creator-access";
 import { formatInr, formatRate, formatWatchHours, useCreatorRevenueSeries, useCreatorRevenueSummary } from "@/lib/creator-revenue";
+import { summaryEarningsInr, summaryRatePerHour, summaryWatchHours } from "@/lib/creator-rates-contract";
 import { QueryState } from "@/components/creator-revenue-ui";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -116,19 +117,19 @@ export default function CreatorDashboard() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Kpi
           label="Earnings"
-          value={earnings.isLoading ? "…" : formatInr(earnings.data?.data?.amountInr || 0)}
+          value={earnings.isLoading ? "…" : formatInr(summaryEarningsInr(earnings.data?.data))}
           hint="Last 30 days"
           icon={IndianRupee}
         />
         <Kpi
           label="Watch hours"
-          value={earnings.isLoading ? "…" : formatWatchHours(earnings.data?.data?.watchHours || 0)}
+          value={earnings.isLoading ? "…" : formatWatchHours(summaryWatchHours(earnings.data?.data))}
           hint="Last 30 days"
           icon={Clock}
         />
         <Kpi
           label="Current rate"
-          value={earnings.isLoading ? "…" : formatRate(rate?.rateInrPerHour || 0)}
+          value={earnings.isLoading ? "…" : formatRate(summaryRatePerHour(earnings.data?.data) || 0)}
           hint={rate?.source === "override" ? "Your override" : "Global default"}
           icon={IndianRupee}
         />
@@ -161,7 +162,7 @@ export default function CreatorDashboard() {
               </div>
             )}
             <p className="mt-2 text-xs text-muted-foreground">
-              {formatInr(earnings.data?.data?.amountInr || 0)} from {formatWatchHours(earnings.data?.data?.watchHours || 0)} of watch time.
+              {formatInr(summaryEarningsInr(earnings.data?.data))} from {formatWatchHours(summaryWatchHours(earnings.data?.data))} of watch time.
             </p>
           </CardContent>
         </Card>

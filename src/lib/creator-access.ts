@@ -80,6 +80,7 @@ export const CREATOR_ROUTE_PREFIXES = CREATOR_ROUTES.map((route) => route.prefix
 
 export const CREATOR_EARNINGS_PATH = "/earnings";
 export const ADMIN_CREATOR_REVENUE_PATH = "/creator-revenue";
+export const ADMIN_CREATOR_RATES_PATH = "/creator-rates";
 export const ADMIN_CONTENT_ANALYTICS_PATH = "/content-analytics";
 
 export const CREATOR_REMOVAL_NOTE = "Content can only be removed by Ashqe admins.";
@@ -181,6 +182,11 @@ export function canEditCreatorRevenue(user: RevenuePermissionUser) {
   if (!user || user.role === "influencer") return false;
   if (user.role === "superadmin") return true;
   return Boolean(user.modulePermissions?.creatorRevenue?.canEdit);
+}
+
+/** Hourly rate edits on the new rates API. Admins and superadmins only. Creators stay read-only. */
+export function canEditCreatorHourlyRate(user: { role?: string } | null | undefined) {
+  return user?.role === "admin" || user?.role === "superadmin";
 }
 
 /** Staff creator profile. Matches GET /api/admin/creators/:id/profile (admin, superadmin, or influencers.canView). */

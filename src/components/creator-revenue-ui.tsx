@@ -24,6 +24,7 @@ import {
   rateSourceLabel,
   validateRateInput,
 } from "@/lib/creator-revenue";
+import { itemEarningsInr, itemWatchHours } from "@/lib/creator-rates-contract";
 
 const PERIODS: { id: RevenuePeriodKey; label: string }[] = [
   { id: "today", label: "Today" },
@@ -297,7 +298,7 @@ export function RevenueTitlesTable({
             <TableHead>Title</TableHead>
             <TableHead>Type</TableHead>
             <TableHead className="text-right">Watch hours</TableHead>
-            <TableHead className="text-right">Earnings</TableHead>
+            <TableHead className="text-right">₹ earnings</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -336,8 +337,8 @@ export function RevenueTitlesTable({
                     </div>
                   </TableCell>
                   <TableCell className="capitalize text-muted-foreground">{series ? "Series" : "Movie"}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatWatchHours(item.watchHours)}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{formatInr(item.amountInr)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatWatchHours(itemWatchHours(item))}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{formatInr(itemEarningsInr(item))}</TableCell>
                 </TableRow>
                 {expanded && (
                   episodes.length === 0 ? (
@@ -351,8 +352,8 @@ export function RevenueTitlesTable({
                       <TableCell />
                       <TableCell className="text-sm">{episodeLabel(episode)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">Episode</TableCell>
-                      <TableCell className="text-right text-sm tabular-nums">{formatWatchHours(episode.watchHours)}</TableCell>
-                      <TableCell className="text-right text-sm tabular-nums">{formatInr(episode.amountInr)}</TableCell>
+                      <TableCell className="text-right text-sm tabular-nums">{formatWatchHours(itemWatchHours(episode))}</TableCell>
+                      <TableCell className="text-right text-sm tabular-nums">{formatInr(itemEarningsInr(episode))}</TableCell>
                     </TableRow>
                   ))
                 )}

@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Clock, IndianRupee, Search, Users, Wallet } 
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ContentPerformancePanel } from "@/components/content-performance";
-import { ADMIN_CONTENT_ANALYTICS_PATH } from "@/lib/creator-access";
+import { ADMIN_CONTENT_ANALYTICS_PATH, ADMIN_CREATOR_RATES_PATH } from "@/lib/creator-access";
 import { getAdminUsers, useGetMe } from "@/lib/api-client";
 import { canEditCreatorRevenue, canViewCreatorProfile } from "@/lib/creator-access";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +36,7 @@ import {
   type OverviewCreator,
   type PeriodSelection,
 } from "@/lib/creator-revenue";
+import { itemEarningsInr, itemWatchHours, summaryEarningsInr, summaryWatchHours } from "@/lib/creator-rates-contract";
 
 type DirectoryCreator = { id: string; name: string; email: string };
 
@@ -106,9 +107,14 @@ export default function AdminCreatorRevenuePage() {
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <PeriodFilter value={selection} onChange={changePeriod} />
-          <Link href={ADMIN_CONTENT_ANALYTICS_PATH} className="text-sm font-semibold text-primary hover:underline">
-            Content analytics
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href={ADMIN_CREATOR_RATES_PATH} className="text-sm font-semibold text-primary hover:underline">
+              Creator rates
+            </Link>
+            <Link href={ADMIN_CONTENT_ANALYTICS_PATH} className="text-sm font-semibold text-primary hover:underline">
+              Content analytics
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -122,8 +128,8 @@ export default function AdminCreatorRevenuePage() {
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(overview?.totals?.watchHours || 0)} hint="Full filter, every page" />
-          <RevenueStat icon={Wallet} label="Earnings" value={formatInr(overview?.totals?.amountInr || 0)} hint={overview?.currency || "INR"} />
+          <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(summaryWatchHours(overview))} hint="Full filter, every page" />
+          <RevenueStat icon={Wallet} label="Earnings" value={formatInr(summaryEarningsInr(overview))} hint={overview?.currency || "INR"} />
           <RevenueStat icon={Users} label="Creators" value={String(overview?.totals?.creatorCount ?? 0)} hint="With watch time in this period" />
           <RevenueStat
             icon={IndianRupee}
@@ -322,8 +328,8 @@ function CreatorRows({
             <SourceBadge source={creator.rateSource} />
           </div>
         </TableCell>
-        <TableCell className="text-right tabular-nums">{formatWatchHours(creator.watchHours)}</TableCell>
-        <TableCell className="text-right font-semibold tabular-nums">{formatInr(creator.amountInr)}</TableCell>
+        <TableCell className="text-right tabular-nums">{formatWatchHours(itemWatchHours(creator))}</TableCell>
+        <TableCell className="text-right font-semibold tabular-nums">{formatInr(itemEarningsInr(creator))}</TableCell>
         <TableCell className="text-right">
           <Button type="button" size="sm" variant="outline" onClick={onEdit}>
             {editing ? "Hide" : canEdit ? "Edit rate" : "Rate history"}
