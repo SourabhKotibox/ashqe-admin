@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api-client";
+import { itemEarningsInr, itemWatchHours } from "@/lib/creator-rates-contract";
 
 /** Matches GET/PUT bodies on ashqe-api-server creator revenue (API PR #6). */
 
@@ -17,6 +18,8 @@ export type MoneyFields = {
   watchHours: number;
   amountPaise: number;
   amountInr: number;
+  /** INR from watch hours at the creator's rate, when the rates API adds it. */
+  earningsInr?: number;
 };
 
 export type RateSource = "override" | "default";
@@ -43,6 +46,9 @@ export type CreatorRevenueSummary = {
   };
   ratePolicy: string;
   titleCount: number;
+  totalWatchHours?: number;
+  totalEarningsInr?: number;
+  ratePerHour?: number;
 } & MoneyFields;
 
 export type RevenueEpisode = {
@@ -180,6 +186,10 @@ export type ContentAnalyticsTotals = {
   earningUnits: number;
   views: number;
   uniqueViewers: number;
+  totalWatchHours?: number;
+  totalEarningsInr?: number;
+  earningsInr?: number;
+  ratePerHour?: number;
 };
 
 export type ContentAnalyticsRate = {
@@ -199,6 +209,9 @@ export type ContentAnalyticsData = {
   revenueNote: string;
   creatorId?: string;
   rate?: ContentAnalyticsRate;
+  ratePerHour?: number;
+  totalWatchHours?: number;
+  totalEarningsInr?: number;
   totals: ContentAnalyticsTotals;
   items: ContentAnalyticsItem[];
 };
@@ -535,12 +548,12 @@ export async function fetchAllCreatorTitles(selection: PeriodSelection) {
 export function titlesToCsv(items: RevenueTitle[]) {
   const rows = [["Title", "Type", "Episode", "Watch hours", "Earnings INR"]];
   for (const item of items) {
-    rows.push([item.title, item.titleType === "series" ? "Series" : "Movie", "", String(item.watchHours), String(item.amountInr)]);
+    rows.push([item.title, item.titleType === "series" ? "Series" : "Movie", "", String(itemWatchHours(item)), String(itemEarningsInr(item))]);
     for (const episode of item.episodes || []) {
       const label = [episode.season != null ? `S${episode.season}` : "", episode.episode != null ? `E${episode.episode}` : "", episode.title]
         .filter(Boolean)
         .join(" ");
-      rows.push([item.title, "Episode", label, String(episode.watchHours), String(episode.amountInr)]);
+      rows.push([item.title, "Episode", label, String(itemWatchHours(episode)), String(itemEarningsInr(episode))]);
     }
   }
   return rows.map((row) => row.map((cell) => {

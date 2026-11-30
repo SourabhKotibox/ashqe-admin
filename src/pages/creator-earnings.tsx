@@ -32,6 +32,9 @@ import {
   type PeriodSelection,
   type RevenueTitle,
 } from "@/lib/creator-revenue";
+import { itemEarningsInr, itemWatchHours, isRatesEndpointMissing, summaryEarningsInr, summaryRatePerHour, summaryWatchHours } from "@/lib/creator-rates-contract";
+import { useCreatorOwnRate } from "@/lib/creator-rates";
+import { DefaultBadge } from "@/components/creator-hourly-rate";
 
 export default function CreatorEarningsPage() {
   const [selection, setSelection] = useState<PeriodSelection>(defaultPeriodSelection());
@@ -50,12 +53,15 @@ export default function CreatorEarningsPage() {
 
   const summary = summaryQuery.data?.data;
   const priorSummary = prior ? priorQuery.data?.data : undefined;
+  const ownRate = useCreatorOwnRate(ready);
+  const shownRate = ownRate.data?.effectiveRatePerHour ?? summaryRatePerHour(summary);
+  const usesDefault = ownRate.data ? ownRate.data.usesDefault : summary?.rate?.source !== "override";
   const points = seriesQuery.data?.data?.points || [];
   const items = titlesQuery.data?.data?.items || [];
   const pagination = titlesQuery.data?.pagination;
   const leaders = useMemo(() => {
     const rows = [...(leaderboardQuery.data?.data?.items || [])];
-    rows.sort((a, b) => b.amountInr - a.amountInr || b.watchHours - a.watchHours);
+    rows.sort((a, b) => itemEarningsInr(b) - itemEarningsInr(a) || itemWatchHours(b) - itemWatchHours(a));
     return rows.slice(0, 5);
   }, [leaderboardQuery.data]);
 
@@ -101,10 +107,10 @@ export default function CreatorEarningsPage() {
   };
 
   const earningsChange = prior && priorSummary && summary
-    ? percentChange(summary.amountInr, priorSummary.amountInr)
+    ? percentChange(summaryEarningsInr(summary), summaryEarningsInr(priorSummary))
     : undefined;
   const hoursChange = prior && priorSummary && summary
-    ? percentChange(summary.watchHours, priorSummary.watchHours)
+    ? percentChange(summaryWatchHours(summary), summaryWatchHours(priorSummary))
     : undefined;
 
   return (
@@ -141,30 +147,33 @@ export default function CreatorEarningsPage() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <RevenueStat icon={Wallet} label="Earnings" value={formatInr(summary?.amountInr || 0)} hint={summary?.currency || "INR"} />
+            <RevenueStat icon={Wallet} label="Earnings" value={formatInr(summaryEarningsInr(summary))} hint={summary?.currency || "INR"} />
             <ChangeChip change={priorQuery.isSuccess ? earningsChange : undefined} />
           </div>
           <div className="space-y-1">
-            <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(summary?.watchHours || 0)} hint={`${summary?.titleCount ?? 0} titles with watch time`} />
+            <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(summaryWatchHours(summary))} hint={`${summary?.titleCount ?? 0} titles with watch time`} />
             <ChangeChip change={priorQuery.isSuccess ? hoursChange : undefined} />
           </div>
           <RevenueStat
             icon={IndianRupee}
             label="Your rate"
-            value={formatRate(summary?.rate?.rateInrPerHour || 0)}
-            hint={summary?.rate?.source === "override" ? "Personal override" : "Global default"}
+            value={shownRate == null ? "—" : formatRate(shownRate)}
+            hint={usesDefault ? "Platform default · read-only" : "Personal rate · read-only"}
           />
         </div>
       )}
 
-      {ready && summary && (
+      {ready && (summary || ownRate.data) && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <SourceBadge source={summary.rate?.source} />
+          {usesDefault ? <DefaultBadge /> : <SourceBadge source="override" />}
           <span>
-            {summary.rate?.source === "override"
-              ? "This override applies to new watch time. Hours already credited stay on the rate from that day."
-              : "You are on the global default. A later default change applies only to watch time credited after it."}
+            {usesDefault
+              ? "You are on the platform default. A later default change applies only to watch time credited after it. This rate is read-only."
+              : "This personal rate applies to new watch time. Hours already credited stay on the rate from that day. This rate is read-only."}
           </span>
+          {ownRate.isError && !isRatesEndpointMissing(ownRate.error) && (
+            <span>Your saved rate could not be refreshed.</span>
+          )}
         </div>
       )}
 
@@ -254,9 +263,9 @@ function LeaderRow({ rank, item, image }: { rank: number; item: RevenueTitle; im
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{item.title || "Untitled"}</p>
-        <p className="text-xs text-muted-foreground">{item.titleType === "series" ? "Series" : "Movie"} · {formatWatchHours(item.watchHours)}</p>
+        <p className="text-xs text-muted-foreground">{item.titleType === "series" ? "Series" : "Movie"} · {formatWatchHours(itemWatchHours(item))}</p>
       </div>
-      <p className="text-sm font-semibold tabular-nums">{formatInr(item.amountInr)}</p>
+      <p className="text-sm font-semibold tabular-nums">{formatInr(itemEarningsInr(item))}</p>
     </div>
   );
 }

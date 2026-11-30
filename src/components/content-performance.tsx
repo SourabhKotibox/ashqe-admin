@@ -39,6 +39,7 @@ import {
   type ContentAnalyticsStatus,
   type PeriodSelection,
 } from "@/lib/creator-revenue";
+import { itemEarningsInr, itemWatchHours, summaryEarningsInr, summaryRatePerHour, summaryWatchHours } from "@/lib/creator-rates-contract";
 
 const STATUS_OPTIONS: { value: "" | ContentAnalyticsStatus; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -207,7 +208,7 @@ export function ContentPerformancePanel({
           </Select>
           <div className="flex rounded-lg border border-border bg-card p-0.5">
             <SortButton active={sort === "watchHours"} order={order} onClick={() => toggleSort("watchHours")}>Watch hours</SortButton>
-            <SortButton active={sort === "revenue"} order={order} onClick={() => toggleSort("revenue")}>Revenue</SortButton>
+            <SortButton active={sort === "revenue"} order={order} onClick={() => toggleSort("revenue")}>₹ earnings</SortButton>
           </div>
         </div>
       </div>
@@ -238,10 +239,10 @@ export function ContentPerformancePanel({
       {data?.revenueNote && (
         <p className="text-xs text-muted-foreground">{data.revenueNote}</p>
       )}
-      {data?.rate && (
+      {(data?.rate || summaryRatePerHour(data) != null) && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Current rate {formatRate(data.rate.rateInrPerHour)}</span>
-          <SourceBadge source={data.rate.rateSource} />
+          <span>Current rate {formatRate(data?.rate?.rateInrPerHour ?? summaryRatePerHour(data) ?? 0)}</span>
+          {data?.rate && <SourceBadge source={data.rate.rateSource} />}
           <span>Credited revenue uses the rate from the day the watch time was recorded.</span>
         </p>
       )}
@@ -249,8 +250,8 @@ export function ContentPerformancePanel({
       {ready && !analytics.isLoading && !analytics.isError && totals && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <RevenueStat icon={Clapperboard} label="Titles" value={formatCount(totals.contentCount)} hint={`${formatCount(totals.movieCount)} movies · ${formatCount(totals.seriesCount)} series`} />
-          <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(totals.watchHours)} hint={data?.period ? formatPeriodRange(data.period) : "Full filtered set"} />
-          <RevenueStat icon={Wallet} label="Revenue" value={formatInr(totals.amountInr)} hint={data?.currency || "INR"} />
+          <RevenueStat icon={Clock} label="Watch hours" value={formatWatchHours(summaryWatchHours(data))} hint={data?.period ? formatPeriodRange(data.period) : "Full filtered set"} />
+          <RevenueStat icon={Wallet} label="Revenue" value={formatInr(summaryEarningsInr(data))} hint={data?.currency || "INR"} />
           <RevenueStat icon={Eye} label="Views" value={formatCount(totals.views)} hint="Lifetime, not this period" />
           <RevenueStat icon={Users} label="Unique viewers" value={formatCount(totals.uniqueViewers)} hint="Distinct viewers in this period" />
           <RevenueStat icon={IndianRupee} label="Earning units" value={formatCount(totals.earningUnits)} hint="Exact credited units" />
@@ -304,7 +305,7 @@ export function ContentPerformancePanel({
                   <TableHead className="text-right" title="Distinct viewers in this period">Unique viewers</TableHead>
                   <TableHead className="text-right" title="Lifetime catalog views. This number does not follow the date range.">Views (lifetime)</TableHead>
                   <TableHead className="text-right">
-                    <HeaderSort label="Revenue" active={sort === "revenue"} order={order} onClick={() => toggleSort("revenue")} />
+                    <HeaderSort label="₹ earnings" active={sort === "revenue"} order={order} onClick={() => toggleSort("revenue")} />
                   </TableHead>
                   {showActions && <TableHead className="text-right">Actions</TableHead>}
                 </TableRow>
@@ -342,12 +343,12 @@ export function ContentPerformancePanel({
                             <p className="text-xs text-muted-foreground">{item.creatorEmail}</p>
                           </TableCell>
                         )}
-                        <TableCell className="text-right tabular-nums">{formatWatchHours(item.watchHours)}</TableCell>
+                        <TableCell className="text-right tabular-nums">{formatWatchHours(itemWatchHours(item))}</TableCell>
                         <TableCell className="text-right tabular-nums">{formatCount(item.uniqueViewers)}</TableCell>
                         <TableCell className="text-right tabular-nums">
                           <span title="Lifetime views, not limited to this period">{formatCount(item.views)}</span>
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">{formatInr(item.amountInr)}</TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">{formatInr(itemEarningsInr(item))}</TableCell>
                         {showActions && (
                           <TableCell className="text-right">
                             <RowActions
@@ -372,10 +373,10 @@ export function ContentPerformancePanel({
                             <TableCell className="text-xs text-muted-foreground">Episode</TableCell>
                             <TableCell />
                             {showCreator && <TableCell />}
-                            <TableCell className="text-right text-sm tabular-nums">{formatWatchHours(episode.watchHours)}</TableCell>
+                            <TableCell className="text-right text-sm tabular-nums">{formatWatchHours(itemWatchHours(episode))}</TableCell>
                             <TableCell className="text-right text-sm tabular-nums">{formatCount(episode.uniqueViewers)}</TableCell>
                             <TableCell className="text-right text-sm tabular-nums">{formatCount(episode.views)}</TableCell>
-                            <TableCell className="text-right text-sm tabular-nums">{formatInr(episode.amountInr)}</TableCell>
+                            <TableCell className="text-right text-sm tabular-nums">{formatInr(itemEarningsInr(episode))}</TableCell>
                             {showActions && <TableCell />}
                           </TableRow>
                         ))
@@ -537,8 +538,8 @@ function ContentCard({
         </div>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <div><dt className="text-xs text-muted-foreground">Watch hours</dt><dd className="font-semibold tabular-nums">{formatWatchHours(item.watchHours)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Revenue</dt><dd className="font-semibold tabular-nums">{formatInr(item.amountInr)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Watch hours</dt><dd className="font-semibold tabular-nums">{formatWatchHours(itemWatchHours(item))}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Earnings</dt><dd className="font-semibold tabular-nums">{formatInr(itemEarningsInr(item))}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Unique viewers</dt><dd className="tabular-nums">{formatCount(item.uniqueViewers)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Views (lifetime)</dt><dd className="tabular-nums">{formatCount(item.views)}</dd></div>
       </dl>
@@ -553,7 +554,7 @@ function ContentCard({
             <li key={episode.episodeId} className="text-sm">
               <p className="font-medium">{episodeLabel(episode)}</p>
               <p className="text-xs text-muted-foreground">
-                {formatWatchHours(episode.watchHours)} · {formatInr(episode.amountInr)} · {formatCount(episode.uniqueViewers)} viewers · {formatCount(episode.views)} views
+                {formatWatchHours(itemWatchHours(episode))} · {formatInr(itemEarningsInr(episode))} · {formatCount(episode.uniqueViewers)} viewers · {formatCount(episode.views)} views
               </p>
             </li>
           ))}

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { getImageUrl, uploadAdminAvatar, useGetMe, useUpdatePassword } from "@/lib/api-client";
-import { canEditCreatorRevenue, canViewCreatorRevenueAdmin } from "@/lib/creator-access";
+import { canEditCreatorHourlyRate, canEditCreatorRevenue, canViewCreatorRevenueAdmin } from "@/lib/creator-access";
 import {
   SOCIAL_PLATFORMS,
   fmtDateTime,
@@ -33,6 +33,7 @@ import {
   useSetCreatorRate,
 } from "@/lib/creator-revenue";
 import { ContentPerformancePanel } from "@/components/content-performance";
+import { CreatorHourlyRateCard } from "@/components/creator-hourly-rate";
 import { QueryState, RateHistoryList, SourceBadge, WatchHourRateForm } from "@/components/creator-revenue-ui";
 
 const PLATFORM_LABEL: Record<SocialPlatform, string> = {
@@ -237,6 +238,7 @@ export default function StaffCreatorProfilePage() {
   const profile = useStaffCreatorProfile(params.id);
   const canViewRevenue = canViewCreatorRevenueAdmin(me);
   const canEdit = canEditCreatorRevenue(me);
+  const canEditHourlyRate = canEditCreatorHourlyRate(me);
   const data = profile.data?.data;
 
   if (profile.isLoading) {
@@ -268,7 +270,10 @@ export default function StaffCreatorProfilePage() {
         <ApplicationCard application={data.application} staffNotes />
       </div>
       {canViewRevenue ? (
-        <StaffRevenue creatorId={data.id} canEdit={canEdit} />
+        <>
+          <CreatorHourlyRateCard creatorId={data.id} search={data.email || data.id} canEdit={canEditHourlyRate} />
+          <StaffRevenue creatorId={data.id} canEdit={canEdit} />
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">Revenue for this creator needs creator revenue view permission.</p>
       )}
