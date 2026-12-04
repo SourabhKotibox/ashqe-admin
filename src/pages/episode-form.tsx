@@ -120,10 +120,17 @@ export default function EpisodeForm() {
 
   // API
   const { data: showsData, isLoading: loadingShows } = useGetTVShows({ limit: 100, ...(isVerticalRoute ? { contentType: "webSeries" } : {}) });
-  const { data: seasonsData } = useGetSeasonList(tvShowId ? { tvShowId: tvShowId } : {});
-  const { data: existingEpisode, isLoading: loadingEpisode } = useGetEpisodeById(isEdit ? id : "");
-  const createMutation = useCreateEpisode();
-  const updateMutation = useUpdateEpisode();
+  const { data: seasonsData } = useGetSeasonList(tvShowId ? {
+    tvShowId,
+    contentType: isVerticalRoute ? "webSeries" : undefined,
+    basePath: isVerticalRoute ? "/web-series/episodes/seasons" : "/episodes/seasons",
+  } : {});
+  const episodeApi = isVerticalRoute
+    ? { contentType: "webSeries", basePath: "/web-series/episodes" }
+    : {};
+  const { data: existingEpisode, isLoading: loadingEpisode } = useGetEpisodeById(isEdit ? id : "", episodeApi);
+  const createMutation = useCreateEpisode(episodeApi);
+  const updateMutation = useUpdateEpisode(episodeApi);
 
   const tvShows: any[] = showsData?.data || [];
   const availableSeasons: any[] = seasonsData?.data || [];

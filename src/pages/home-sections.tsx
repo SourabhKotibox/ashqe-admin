@@ -155,7 +155,7 @@ export default function HomeSections() {
   const reorderMutation = useReorderSections();
 
   const { data: moviesRes } = useGetMovies({ limit: 500 });
-  const { data: tvShowsRes } = useGetTVShows({ limit: 500 });
+  const { data: tvShowsRes } = useGetTVShows({ limit: 500, contentType: activeTab === 'verticalseries' ? 'webSeries' : undefined });
 
   const { data: tabsConfigRes } = useGetHomeTabsConfig();
   const updateTabsMutation = useUpdateHomeTabsConfig();
@@ -165,10 +165,17 @@ export default function HomeSections() {
   const [isEditingTabName, setIsEditingTabName] = useState(false);
   const [tabNameInput, setTabNameInput] = useState('');
 
-  const tabsConfig = tabsConfigRes?.data || [
-    { id: 'movie', name: 'Movies' },
-    { id: 'webseries', name: 'Web Series' }
-  ];
+  const tabsConfig = (() => {
+    const raw = tabsConfigRes?.data || [
+      { id: 'movie', name: 'Movies' },
+      { id: 'webseries', name: 'Web Series' },
+      { id: 'verticalseries', name: 'Vertical Series' },
+    ];
+    if (!raw.some((t: any) => t.id === 'verticalseries')) {
+      return [...raw, { id: 'verticalseries', name: 'Vertical Series' }];
+    }
+    return raw;
+  })();
   const activeTabName = tabsConfig.find((t: any) => t.id === activeTab)?.name || 'Movies';
 
   const handleSaveTabName = () => {
@@ -603,7 +610,7 @@ export default function HomeSections() {
                       <SelectValue placeholder="Click to add a title..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {[...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))].map((item: any) => (
+                      {[...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: activeTab === 'verticalseries' ? 'Vertical Series' : 'Web Series' }))].map((item: any) => (
                         <SelectItem key={item._id} value={item._id}>
                           {item.title} <span className="text-[10px] text-muted-foreground ml-2 uppercase">({item._type})</span>
                         </SelectItem>
@@ -614,7 +621,7 @@ export default function HomeSections() {
                   {selectedItems.length > 0 && (
                     <div className="flex flex-col gap-2 mt-3 bg-muted/30 dark:bg-black/20 border border-border dark:border-white/5 p-2 rounded-md max-h-48 overflow-y-auto">
                       {selectedItems.map(id => {
-                        const allItems = [...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))];
+                        const allItems = [...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: activeTab === 'verticalseries' ? 'Vertical Series' : 'Web Series' }))];
                         const matchedItem = allItems?.find((i: any) => i._id === id);
                         return (
                           <div key={id} className="flex items-center justify-between bg-muted/50 px-3 py-2 rounded-md text-sm border border-border/50">

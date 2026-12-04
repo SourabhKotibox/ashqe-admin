@@ -49,9 +49,14 @@ export default function EpisodesPage() {
     search: searchQuery || undefined,
     tvShowId: tvShowFilter || undefined,
     season: seasonFilter || undefined,
+    contentType: isVerticalRoute ? "webSeries" : undefined,
+    basePath: isVerticalRoute ? "/web-series/episodes" : "/episodes",
   });
-  const deleteEpisodeMutation = useDeleteEpisode();
-  const toggleLockMutation = useToggleEpisodeLock();
+  const episodeApi = isVerticalRoute
+    ? { contentType: "webSeries", basePath: "/web-series/episodes" }
+    : {};
+  const deleteEpisodeMutation = useDeleteEpisode(episodeApi);
+  const toggleLockMutation = useToggleEpisodeLock(episodeApi);
 
   const episodes: any[] = data?.data || [];
   const total = data?.pagination?.total || 0;

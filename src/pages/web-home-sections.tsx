@@ -156,6 +156,7 @@ export default function WebHomeSections() {
 
   const { data: moviesRes } = useGetMovies({ limit: 500 });
   const { data: tvShowsRes } = useGetTVShows({ limit: 500 });
+  const { data: verticalRes } = useGetTVShows({ limit: 500, contentType: 'webSeries' });
   const { data: adsRes } = useGetPublicAds({ placement: 'Home Page' });
 
   const [localSections, setLocalSections] = useState<any[]>([]);
@@ -183,6 +184,7 @@ export default function WebHomeSections() {
     sortKey: 'views',
     sortDir: -1,
     contentSelection: 'dynamic',
+    contentType: 'mixed',
   });
 
   const [confirmDelete, setConfirmDelete] = useState<any>(null);
@@ -236,7 +238,8 @@ export default function WebHomeSections() {
       filterValue: 'true',
       sortKey: 'views',
       sortDir: -1,
-      contentSelection: 'dynamic'
+      contentSelection: 'dynamic',
+      contentType: 'mixed'
     });
     setModalOpen(true);
   };
@@ -279,6 +282,7 @@ export default function WebHomeSections() {
       sortKey: sKey,
       sortDir: sDir,
       contentSelection: section.contentSelection || (selected.length > 0 ? 'manual' : 'dynamic'),
+      contentType: section.contentType || 'mixed',
     });
     setModalOpen(true);
   };
@@ -291,7 +295,7 @@ export default function WebHomeSections() {
       key: formData.key || `section-${Date.now()}`,
       title: formData.title,
       category: formData.category || formData.title,
-      contentType: 'mixed', // Web home sections mix both types
+      contentType: formData.contentType || 'mixed', // Web home sections mix both types
       layout: formData.layout,
       itemType: formData.itemType,
       limit: Number(formData.limit) || 10,
@@ -433,6 +437,20 @@ export default function WebHomeSections() {
                     <SelectItem value="horizontal">Horizontal Row</SelectItem>
                     <SelectItem value="grid">Grid View</SelectItem>
                     <SelectItem value="ad">Ad Banner</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Content type</Label>
+                <Select value={formData.contentType || 'mixed'} onValueChange={(v) => setFormData({ ...formData, contentType: v })}>
+                  <SelectTrigger className="bg-muted border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mixed">Movies + Web Series</SelectItem>
+                    <SelectItem value="movie">Movies</SelectItem>
+                    <SelectItem value="webseries">Web Series</SelectItem>
+                    <SelectItem value="verticalseries">Vertical Series</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -591,7 +609,7 @@ export default function WebHomeSections() {
                       <SelectValue placeholder="Click to add a title..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {[...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))].map((item: any) => (
+                      {[...(formData.contentType === 'verticalseries' || formData.contentType === 'webseries' ? [] : (moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' }))), ...(formData.contentType === 'movie' || formData.contentType === 'verticalseries' ? [] : (tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))), ...(formData.contentType === 'movie' || formData.contentType === 'webseries' ? [] : (verticalRes?.data || []).map((s: any) => ({ ...s, _type: 'Vertical Series' })))].map((item: any) => (
                         <SelectItem key={item._id} value={item._id}>
                           {item.title} <span className="text-[10px] text-muted-foreground ml-2 uppercase">({item._type})</span>
                         </SelectItem>
@@ -602,7 +620,7 @@ export default function WebHomeSections() {
                   {selectedItems.length > 0 && (
                     <div className="flex flex-col gap-2 mt-3 bg-muted/30 dark:bg-black/20 border border-border dark:border-white/5 p-2 rounded-md max-h-48 overflow-y-auto">
                       {selectedItems.map(id => {
-                        const allItems = [...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))];
+                        const allItems = [...(formData.contentType === 'verticalseries' || formData.contentType === 'webseries' ? [] : (moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' }))), ...(formData.contentType === 'movie' || formData.contentType === 'verticalseries' ? [] : (tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))), ...(formData.contentType === 'movie' || formData.contentType === 'webseries' ? [] : (verticalRes?.data || []).map((s: any) => ({ ...s, _type: 'Vertical Series' })))];
                         const matchedItem = allItems?.find((i: any) => i._id === id);
                         return (
                           <div key={id} className="flex items-center justify-between bg-muted/50 px-3 py-2 rounded-md text-sm border border-border/50">

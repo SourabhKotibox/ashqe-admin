@@ -4392,41 +4392,54 @@ export const getEpisodeList = async (options: any = {}) => {
   if (options?.tvShowId) params.set('tvShowId', options.tvShowId);
   if (options?.season) params.set('season', options.season.toString());
   if (options?.search) params.set('search', options.search);
-  return api(`/episodes?${params.toString()}`);
+  if (options?.contentType) params.set('contentType', options.contentType);
+  const base = options?.basePath || '/episodes';
+  return api(`${base}?${params.toString()}`);
 };
 
 export const getSeasonList = async (options: any = {}) => {
   const params = new URLSearchParams();
   if (options?.tvShowId) params.set('tvShowId', options.tvShowId);
-  return api(`/episodes/seasons?${params.toString()}`);
+  if (options?.contentType) params.set('contentType', options.contentType);
+  const base = options?.basePath || '/episodes/seasons';
+  return api(`${base}?${params.toString()}`);
 };
 
-export const getEpisodeById = async (id: string) => {
-  return api(`/episodes/${id}`);
+const episodePath = (id?: string, options: any = {}, suffix = '') => {
+  const base = options.basePath || '/episodes';
+  const path = id ? `${base}/${id}${suffix}` : base;
+  const params = new URLSearchParams();
+  if (options.contentType) params.set('contentType', options.contentType);
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
 };
 
-export const createEpisode = async (data: any) => {
-  return api('/episodes', {
+export const getEpisodeById = async (id: string, options: any = {}) => {
+  return api(episodePath(id, options));
+};
+
+export const createEpisode = async (data: any, options: any = {}) => {
+  return api(episodePath(undefined, options), {
     method: 'POST',
     body: JSON.stringify(data),
     headers: { 'Content-Type': 'application/json' },
   });
 };
 
-export const updateEpisode = async (id: string, data: any) => {
-  return api(`/episodes/${id}`, {
+export const updateEpisode = async (id: string, data: any, options: any = {}) => {
+  return api(episodePath(id, options), {
     method: 'PUT',
     body: JSON.stringify(data),
     headers: { 'Content-Type': 'application/json' },
   });
 };
 
-export const deleteEpisode = async (id: string) => {
-  return api(`/episodes/${id}`, { method: 'DELETE' });
+export const deleteEpisode = async (id: string, options: any = {}) => {
+  return api(episodePath(id, options), { method: 'DELETE' });
 };
 
-export const toggleEpisodeLock = async (id: string, isLocked: boolean) => {
-  return api(`/episodes/${id}/lock`, {
+export const toggleEpisodeLock = async (id: string, isLocked: boolean, options: any = {}) => {
+  return api(episodePath(id, options, '/lock'), {
     method: 'PATCH',
     body: JSON.stringify({ isLocked }),
     headers: { 'Content-Type': 'application/json' },
@@ -4447,21 +4460,21 @@ export const useGetSeasonList = (options: any) => {
   });
 };
 
-export const useGetEpisodeById = (id: string) => {
+export const useGetEpisodeById = (id: string, options: any = {}) => {
   return useQuery({
-    queryKey: ['episode', id],
+    queryKey: ['episode', id, options],
     queryFn: async () => {
-      const result = await getEpisodeById(id);
+      const result = await getEpisodeById(id, options);
       return result.data;
     },
     enabled: !!id,
   });
 };
 
-export const useCreateEpisode = () => {
+export const useCreateEpisode = (options: any = {}) => {
   const queryClient = useQueryClient();
   return useMutation<any, Error, any>({
-    mutationFn: (data: any) => createEpisode(data),
+    mutationFn: (data: any) => createEpisode(data, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['episode-list'] });
       queryClient.invalidateQueries({ queryKey: ['season-list'] });
@@ -4469,10 +4482,10 @@ export const useCreateEpisode = () => {
   });
 };
 
-export const useUpdateEpisode = () => {
+export const useUpdateEpisode = (options: any = {}) => {
   const queryClient = useQueryClient();
   return useMutation<any, Error, any>({
-    mutationFn: ({ id, data }: { id: string; data: any }) => updateEpisode(id, data),
+    mutationFn: ({ id, data }: { id: string; data: any }) => updateEpisode(id, data, options),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['episode-list'] });
       queryClient.invalidateQueries({ queryKey: ['episode', variables.id] });
@@ -4480,10 +4493,10 @@ export const useUpdateEpisode = () => {
   });
 };
 
-export const useDeleteEpisode = () => {
+export const useDeleteEpisode = (options: any = {}) => {
   const queryClient = useQueryClient();
   return useMutation<any, Error, any>({
-    mutationFn: (id: string) => deleteEpisode(id),
+    mutationFn: (id: string) => deleteEpisode(id, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['episode-list'] });
       queryClient.invalidateQueries({ queryKey: ['season-list'] });
@@ -4491,11 +4504,11 @@ export const useDeleteEpisode = () => {
   });
 };
 
-export const useToggleEpisodeLock = () => {
+export const useToggleEpisodeLock = (options: any = {}) => {
   const queryClient = useQueryClient();
   return useMutation<any, Error, any>({
     mutationFn: ({ id, isLocked }: { id: string; isLocked: boolean }) =>
-      toggleEpisodeLock(id, isLocked),
+      toggleEpisodeLock(id, isLocked, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['episode-list'] });
     },
