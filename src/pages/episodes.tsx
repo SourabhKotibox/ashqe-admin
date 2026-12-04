@@ -26,7 +26,10 @@ import {
 export default function EpisodesPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
+  // Vertical (9:16) web series reuse this list under /vertical-series/episodes
+  const isVerticalRoute = location.startsWith("/vertical-series");
+  const episodesBase = isVerticalRoute ? "/vertical-series/episodes" : "/episodes";
   const search = useSearch();
   const searchParams = new URLSearchParams(search);
   const tvShowFilter = searchParams.get("tvShowId") || "";
@@ -110,12 +113,12 @@ export default function EpisodesPage() {
     <div className="space-y-5">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span>Dashboard</span><span>/</span>
-        <span className="text-foreground font-medium">Episodes</span>
+        <span className="text-foreground font-medium">{isVerticalRoute ? "Vertical Series Episodes" : "Episodes"}</span>
         {total > 0 && (
           <span className="text-muted-foreground/80 text-xs">({total} total)</span>
         )}
         {(tvShowFilter || seasonFilter) && (
-          <button type="button" onClick={() => setLocation("/episodes")} className="text-xs text-primary hover:underline">
+          <button type="button" onClick={() => setLocation(isVerticalRoute ? "/vertical-series" : "/episodes")} className="text-xs text-primary hover:underline">
             Clear season filter
           </button>
         )}
@@ -152,7 +155,7 @@ export default function EpisodesPage() {
         </div>
 
         <Button
-          onClick={() => setLocation(tvShowFilter ? `/episodes/new?tvShowId=${encodeURIComponent(tvShowFilter)}&season=${encodeURIComponent(seasonFilter || "1")}` : "/episodes/new")}
+          onClick={() => setLocation(tvShowFilter ? `${episodesBase}/new?tvShowId=${encodeURIComponent(tvShowFilter)}&season=${encodeURIComponent(seasonFilter || "1")}` : `${episodesBase}/new`)}
           className="bg-primary hover:bg-primary/90 text-white h-10 gap-2 rounded-lg px-5 font-semibold text-sm"
         >
           <Plus className="h-4 w-4" /> New Episode
@@ -234,7 +237,7 @@ export default function EpisodesPage() {
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <button
-                          onClick={() => setLocation(`/episodes/${ep._id}/edit`)}
+                          onClick={() => setLocation(`${episodesBase}/${ep._id}/edit`)}
                           className="h-8 w-8 flex items-center justify-center rounded-lg bg-amber-600/15 text-amber-400 hover:bg-amber-600/30 transition-colors"
                           title="Edit"
                         >
