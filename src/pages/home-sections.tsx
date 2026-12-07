@@ -32,6 +32,7 @@ import {
   useGetTVShows,
   useGetHomeTabsConfig,
   useUpdateHomeTabsConfig,
+  useShotsCategories,
 } from '@/lib/api-client';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -155,6 +156,7 @@ export default function HomeSections() {
   const reorderMutation = useReorderSections();
 
   const { data: moviesRes } = useGetMovies({ limit: 500 });
+  const { data: shotsCats } = useShotsCategories();
   const { data: tvShowsRes } = useGetTVShows({ limit: 500, contentType: activeTab === 'verticalseries' ? 'webSeries' : undefined });
 
   const { data: tabsConfigRes } = useGetHomeTabsConfig();
@@ -169,10 +171,10 @@ export default function HomeSections() {
     const raw = tabsConfigRes?.data || [
       { id: 'movie', name: 'Movies' },
       { id: 'webseries', name: 'Web Series' },
-      { id: 'verticalseries', name: 'Vertical Series' },
+      { id: 'verticalseries', name: 'Shorts' },
     ];
     if (!raw.some((t: any) => t.id === 'verticalseries')) {
-      return [...raw, { id: 'verticalseries', name: 'Vertical Series' }];
+      return [...raw, { id: 'verticalseries', name: 'Shorts' }];
     }
     return raw;
   })();
@@ -553,18 +555,32 @@ export default function HomeSections() {
                           <SelectItem value="isNewContent">New Release</SelectItem>
                           <SelectItem value="genres">Genre Match</SelectItem>
                           <SelectItem value="mediaType">Media Type (Movie/Series)</SelectItem>
+                          {activeTab === 'verticalseries' && <SelectItem value="categories">Shorts Category</SelectItem>}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="grid gap-2">
                       <Label className="text-xs">Filter Value</Label>
-                      <Input
-                        placeholder="e.g. true, false, or Action"
-                        value={formData.filterValue}
-                        onChange={(e) => setFormData({ ...formData, filterValue: e.target.value })}
-                        className="bg-muted border-border"
-                        disabled={formData.filterKey === 'none'}
-                      />
+                      {formData.filterKey === 'categories' ? (
+                        <Select value={formData.filterValue} onValueChange={(v) => setFormData({ ...formData, filterValue: v })}>
+                          <SelectTrigger className="bg-muted border-border">
+                            <SelectValue placeholder="Pick a Shorts category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(((shotsCats as any)?.data || []) as any[]).map((c: any) => (
+                              <SelectItem key={c._id} value={c._id}>{c.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          placeholder="e.g. true, false, or Action"
+                          value={formData.filterValue}
+                          onChange={(e) => setFormData({ ...formData, filterValue: e.target.value })}
+                          className="bg-muted border-border"
+                          disabled={formData.filterKey === 'none'}
+                        />
+                      )}
                     </div>
                   </div>
                 </>
