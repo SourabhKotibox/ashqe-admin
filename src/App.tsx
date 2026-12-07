@@ -188,6 +188,8 @@ import CreatorRatesPage from "@/pages/creator-rates";
 import AdminContentAnalyticsPage from "@/pages/admin-content-analytics";
 import StaffCreatorProfilePage from "@/pages/creator-profile";
 import TvShowsPage from "@/pages/tv-shows";
+import VerticalSeriesPage from "@/pages/vertical-series";
+import VerticalShortsPage from "@/pages/vertical-shorts";
 import TvShowForm from "@/pages/tv-show-form";
 import TVShowDetailPage from "@/pages/tv-show-detail";
 import EpisodesPage from "@/pages/episodes";
@@ -219,6 +221,7 @@ const routePermissions: Record<string, string | null> = {
   "/genres": "genres",
   "/movies": "movies",
   "/tv-shows": "tvShows",
+  "/vertical-series": "tvShows",
   "/episodes": "tvShows",
   "/seasons": "tvShows",
   "/categories": "categories",
@@ -353,6 +356,13 @@ function AdminRoutes() {
               <Route path="/movies/new" component={MovieForm} />
               <Route path="/movies/:id/edit" component={MovieForm} />
               <Route path="/movies" component={MoviesPage} />
+              <Route path="/vertical-series/shorts-page" component={VerticalShortsPage} />
+              <Route path="/vertical-series/episodes/new" component={EpisodeForm} />
+              <Route path="/vertical-series/episodes/:id/edit" component={EpisodeForm} />
+              <Route path="/vertical-series/episodes" component={EpisodesPage} />
+              <Route path="/vertical-series/new" component={TvShowForm} />
+              <Route path="/vertical-series/:id/edit" component={TvShowForm} />
+              <Route path="/vertical-series" component={VerticalSeriesPage} />
               <Route path="/tv-shows/new" component={TvShowForm} />
               <Route path="/tv-shows/:id/edit" component={TvShowForm} />
               <Route path="/tv-shows" component={TvShowsPage} />

@@ -43,7 +43,7 @@ import MediaPicker from "@/components/MediaPicker";
 /* ------------------------------------------------------------------ */
 /*  Types                                                               */
 /* ------------------------------------------------------------------ */
-type ContentType = "movie" | "tvShow";
+type ContentType = "movie" | "tvShow" | "webSeries";
 
 type ContentItem = {
   id: string;
@@ -66,7 +66,7 @@ const CONTENT_TYPES: {
   icon: React.ReactNode;
   description: string;
   color: string;
-  apiSource: "movie" | "tvShow";
+  apiSource: "movie" | "tvShow" | "webSeries";
 }[] = [
   {
     key: "movie",
@@ -83,6 +83,14 @@ const CONTENT_TYPES: {
     description: "Web series and TV shows in your library",
     color: "from-blue-500/20 to-cyan-600/10 border-blue-500/40",
     apiSource: "tvShow",
+  },
+  {
+    key: "webSeries",
+    label: "Vertical Series",
+    icon: <Film className="w-7 h-7" />,
+    description: "Portrait 9:16 short series in your library",
+    color: "from-orange-500/20 to-amber-600/10 border-orange-500/40",
+    apiSource: "webSeries",
   },
 ];
 
@@ -149,13 +157,13 @@ export default function BannerForm() {
     contentType === "movie" ? { search: searchQuery, limit: 50 } : undefined
   );
   const tvShowsQuery = useGetTVShows(
-    contentType === "tvShow" ? { search: searchQuery, limit: 50 } : undefined
+    contentType === "tvShow" || contentType === "webSeries" ? { search: searchQuery, limit: 50, contentType: contentType === "webSeries" ? "webSeries" : undefined } : undefined
   );
 
   const contentItems: ContentItem[] = (() => {
     if (!contentType) return [];
     const rawList =
-      contentType === "tvShow"
+      contentType === "tvShow" || contentType === "webSeries"
         ? (tvShowsQuery.data?.data || [])
         : (moviesQuery.data?.data || []);
     return rawList.map((m: any) => ({

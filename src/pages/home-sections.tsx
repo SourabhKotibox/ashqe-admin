@@ -32,6 +32,7 @@ import {
   useGetTVShows,
   useGetHomeTabsConfig,
   useUpdateHomeTabsConfig,
+  useShotsCategories,
 } from '@/lib/api-client';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -155,7 +156,8 @@ export default function HomeSections() {
   const reorderMutation = useReorderSections();
 
   const { data: moviesRes } = useGetMovies({ limit: 500 });
-  const { data: tvShowsRes } = useGetTVShows({ limit: 500 });
+  const { data: shotsCats } = useShotsCategories();
+  const { data: tvShowsRes } = useGetTVShows({ limit: 500, contentType: activeTab === 'verticalseries' ? 'webSeries' : undefined });
 
   const { data: tabsConfigRes } = useGetHomeTabsConfig();
   const updateTabsMutation = useUpdateHomeTabsConfig();
@@ -165,10 +167,17 @@ export default function HomeSections() {
   const [isEditingTabName, setIsEditingTabName] = useState(false);
   const [tabNameInput, setTabNameInput] = useState('');
 
-  const tabsConfig = tabsConfigRes?.data || [
-    { id: 'movie', name: 'Movies' },
-    { id: 'webseries', name: 'Web Series' }
-  ];
+  const tabsConfig = (() => {
+    const raw = tabsConfigRes?.data || [
+      { id: 'movie', name: 'Movies' },
+      { id: 'webseries', name: 'Web Series' },
+      { id: 'verticalseries', name: 'Shorts' },
+    ];
+    if (!raw.some((t: any) => t.id === 'verticalseries')) {
+      return [...raw, { id: 'verticalseries', name: 'Shorts' }];
+    }
+    return raw;
+  })();
   const activeTabName = tabsConfig.find((t: any) => t.id === activeTab)?.name || 'Movies';
 
   const handleSaveTabName = () => {
@@ -546,18 +555,32 @@ export default function HomeSections() {
                           <SelectItem value="isNewContent">New Release</SelectItem>
                           <SelectItem value="genres">Genre Match</SelectItem>
                           <SelectItem value="mediaType">Media Type (Movie/Series)</SelectItem>
+                          {activeTab === 'verticalseries' && <SelectItem value="categories">Shorts Category</SelectItem>}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="grid gap-2">
                       <Label className="text-xs">Filter Value</Label>
-                      <Input
-                        placeholder="e.g. true, false, or Action"
-                        value={formData.filterValue}
-                        onChange={(e) => setFormData({ ...formData, filterValue: e.target.value })}
-                        className="bg-muted border-border"
-                        disabled={formData.filterKey === 'none'}
-                      />
+                      {formData.filterKey === 'categories' ? (
+                        <Select value={formData.filterValue} onValueChange={(v) => setFormData({ ...formData, filterValue: v })}>
+                          <SelectTrigger className="bg-muted border-border">
+                            <SelectValue placeholder="Pick a Shorts category" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(((shotsCats as any)?.data || []) as any[]).map((c: any) => (
+                              <SelectItem key={c._id} value={c._id}>{c.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          placeholder="e.g. true, false, or Action"
+                          value={formData.filterValue}
+                          onChange={(e) => setFormData({ ...formData, filterValue: e.target.value })}
+                          className="bg-muted border-border"
+                          disabled={formData.filterKey === 'none'}
+                        />
+                      )}
                     </div>
                   </div>
                 </>
@@ -603,7 +626,7 @@ export default function HomeSections() {
                       <SelectValue placeholder="Click to add a title..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {[...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))].map((item: any) => (
+                      {[...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: activeTab === 'verticalseries' ? 'Vertical Series' : 'Web Series' }))].map((item: any) => (
                         <SelectItem key={item._id} value={item._id}>
                           {item.title} <span className="text-[10px] text-muted-foreground ml-2 uppercase">({item._type})</span>
                         </SelectItem>
@@ -614,7 +637,7 @@ export default function HomeSections() {
                   {selectedItems.length > 0 && (
                     <div className="flex flex-col gap-2 mt-3 bg-muted/30 dark:bg-black/20 border border-border dark:border-white/5 p-2 rounded-md max-h-48 overflow-y-auto">
                       {selectedItems.map(id => {
-                        const allItems = [...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: 'Web Series' }))];
+                        const allItems = [...(moviesRes?.data || []).map((m: any) => ({ ...m, _type: 'Movie' })), ...(tvShowsRes?.data || []).map((s: any) => ({ ...s, _type: activeTab === 'verticalseries' ? 'Vertical Series' : 'Web Series' }))];
                         const matchedItem = allItems?.find((i: any) => i._id === id);
                         return (
                           <div key={id} className="flex items-center justify-between bg-muted/50 px-3 py-2 rounded-md text-sm border border-border/50">

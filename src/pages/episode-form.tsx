@@ -115,15 +115,25 @@ export default function EpisodeForm() {
   const [subtitleRows, setSubtitleRows] = useState<SubtitleRow[]>([]);
 
   const isShortDramaRoute = location.includes("short-drama");
+  // Vertical (9:16) web series reuse this form under /vertical-series/episodes
+  const isVerticalRoute = location.startsWith("/vertical-series");
+  const episodesBase = isVerticalRoute ? "/vertical-series/episodes" : "/episodes";
 
   // API
   const { data: me } = useGetMe();
   const isCreator = me?.role === "influencer";
-  const { data: showsData, isLoading: loadingShows } = useGetTVShows({ limit: 100 });
-  const { data: seasonsData } = useGetSeasonList(tvShowId ? { tvShowId: tvShowId } : {});
-  const { data: existingEpisode, isLoading: loadingEpisode } = useGetEpisodeById(isEdit ? id : "");
-  const createMutation = useCreateEpisode();
-  const updateMutation = useUpdateEpisode();
+  const { data: showsData, isLoading: loadingShows } = useGetTVShows({ limit: 100, ...(isVerticalRoute ? { contentType: "webSeries" } : {}) });
+  const { data: seasonsData } = useGetSeasonList(tvShowId ? {
+    tvShowId,
+    contentType: isVerticalRoute ? "webSeries" : undefined,
+    basePath: isVerticalRoute ? "/web-series/episodes/seasons" : "/episodes/seasons",
+  } : {});
+  const episodeApi = isVerticalRoute
+    ? { contentType: "webSeries", basePath: "/web-series/episodes" }
+    : {};
+  const { data: existingEpisode, isLoading: loadingEpisode } = useGetEpisodeById(isEdit ? id : "", episodeApi);
+  const createMutation = useCreateEpisode(episodeApi);
+  const updateMutation = useUpdateEpisode(episodeApi);
 
   const tvShows: any[] = showsData?.data || [];
   const availableSeasons: any[] = seasonsData?.data || [];
@@ -402,7 +412,7 @@ export default function EpisodeForm() {
       queryClient.invalidateQueries({ queryKey: ["episode-list"] });
       queryClient.invalidateQueries({ queryKey: ["season-list"] });
       toast({ title: isEdit ? "Episode updated!" : "Episode created!" });
-      setLocation("/episodes");
+      setLocation(isVerticalRoute && tvShowId ? `${episodesBase}?tvShowId=${encodeURIComponent(tvShowId)}` : episodesBase);
     } catch (error: any) {
       toast({ title: "Save failed", description: error?.message, variant: "destructive" });
     }
@@ -426,7 +436,7 @@ export default function EpisodeForm() {
         <span className="text-foreground font-medium">{isEdit ? "Edit Episode" : "New Episode"}</span>
       </div>
 
-      <button onClick={() => setLocation("/episodes")}
+      <button onClick={() => setLocation(episodesBase)}
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors font-medium">
         «&nbsp;Back
       </button>
@@ -819,7 +829,7 @@ export default function EpisodeForm() {
       </div>
 
       <div className="flex justify-end gap-3">
-        <Button variant="outline" onClick={() => setLocation("/episodes")} className="border-border">Cancel</Button>
+        <Button variant="outline" onClick={() => setLocation(episodesBase)} className="border-border">Cancel</Button>
         <Button
           onClick={handleSave}
           disabled={isSaving}

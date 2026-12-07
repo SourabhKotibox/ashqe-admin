@@ -107,9 +107,13 @@ function ImageBox({ label, preview, onOpen }: { label: string; preview: string; 
 export default function TvShowForm() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { id } = useParams<{ id: string }>();
   const isEdit = !!id;
+  // Same form manages vertical (9:16) web series under /vertical-series
+  const isVertical = location.startsWith("/vertical-series");
+  const listPath = isVertical ? "/vertical-series" : "/tv-shows";
+  const kindLabel = isVertical ? "Vertical Series" : "Web Series";
 
   const [activeTab, setActiveTab] = useState<Tab>("Web Series Details");
 
@@ -129,7 +133,7 @@ export default function TvShowForm() {
   const { data: me, isFetched: meFetched } = useGetMe();
   const isCreator = me?.role === "influencer";
   const staffCatalog = meFetched && !isCreator;
-  const { data: categoriesData } = useGetCategoriesList({ limit: 100, admin: true, enabled: staffCatalog });
+  const { data: categoriesData } = useGetCategoriesList({ limit: 100, admin: true, scope: isVertical ? "shots" : undefined, enabled: staffCatalog });
   const categoriesList = (categoriesData as any)?.data || [];
   const { data: sectionsData } = useGetSections({ contentType: "tvShow", activeOnly: true });
   const sectionOptions = sectionsData?.data?.map((s: any) => ({ id: s.id || s._id, title: s.title })) || [];
@@ -622,6 +626,7 @@ export default function TvShowForm() {
         metaTitle: metaTitle.trim(),
         metaDescription: metaDescription.trim(),
         seoImage: seoImage.filePath,
+        ...(isVertical ? { contentType: "webSeries", orientation: "portrait" } : {}),
       };
 
       const isBlob = (v: unknown) => typeof v === "string" && v.startsWith("blob:");
@@ -652,8 +657,8 @@ export default function TvShowForm() {
 
       await queryClient.invalidateQueries({ queryKey: ['tv-shows'] });
 
-      toast({ title: isEdit ? "Web Series updated successfully!" : "Web Series created successfully!" });
-      setLocation("/tv-shows");
+      toast({ title: isEdit ? `${kindLabel} updated successfully!` : `${kindLabel} created successfully!` });
+      setLocation(listPath);
     } catch (error: any) {
       toast({
         title: error?.message || "Failed to save tvShow. Please try again.",
@@ -730,11 +735,11 @@ export default function TvShowForm() {
           Dashboard
         </button>
         <span>/</span>
-        <button onClick={() => setLocation("/tvShows")} className="hover:text-foreground transition-colors">
-          Web Series
+        <button onClick={() => setLocation(listPath)} className="hover:text-foreground transition-colors">
+          {kindLabel}
         </button>
         <span>/</span>
-        <span className="text-foreground font-medium">{isEdit ? "Edit Web Series" : "New Web Series"}</span>
+        <span className="text-foreground font-medium">{isEdit ? `Edit ${kindLabel}` : `New ${kindLabel}`}</span>
       </div>
 
       {/* Tab Navigation */}
@@ -1461,7 +1466,7 @@ export default function TvShowForm() {
           disabled={isSaving}
           className="bg-primary hover:bg-primary/90 text-white h-11 px-10 rounded-lg font-semibold text-sm"
         >
-          {isSaving ? "Saving..." : isEdit ? "Update Web Series" : "Create Web Series"}
+          {isSaving ? "Saving..." : isEdit ? `Update ${kindLabel}` : `Create ${kindLabel}`}
         </Button>
       </div>
 

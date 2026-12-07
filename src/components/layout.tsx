@@ -40,6 +40,7 @@ import {
   Tv2,
   ChevronDown,
   Monitor,
+  Smartphone,
   LayoutList,
   Video,
   Shield,
@@ -123,6 +124,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
             { href: "/tv-shows", label: "Web Series", icon: Monitor, permission: "tvShows" },
             { href: "/seasons", label: "Seasons", icon: LayoutList, permission: "tvShows" },
             { href: "/episodes", label: "Episodes", icon: Video, permission: "tvShows" },
+          ],
+        },
+        {
+          href: "/vertical-series",
+          label: "Vertical Series",
+          icon: Smartphone,
+          permission: "tvShows",
+          children: [
+            { href: "/vertical-series", label: "Vertical Series", icon: Smartphone, permission: "tvShows" },
+            { href: "/vertical-series/episodes", label: "Episodes", icon: Video, permission: "tvShows" },
+            { href: "/vertical-series/shorts-page", label: "Shorts Page", icon: LayoutList, permission: "tvShows" },
           ],
         },
         {
