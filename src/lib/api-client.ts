@@ -822,6 +822,7 @@ export const getCategoriesList = async (options) => {
   if (options?.admin) params.set("admin", "true");
   if (options?.page) params.set("page", options.page.toString());
   if (options?.limit) params.set("limit", options.limit.toString());
+  if (options?.scope) params.set("scope", options.scope);
   return api(`/categories?${params.toString()}`);
 };
 
@@ -4530,3 +4531,46 @@ export const useGetAppSeriesDetail = (id: string) => {
     enabled: !!id,
   });
 };
+
+
+// ---------------------------------------------------------------------------
+// Shorts page (vertical series): banners + categories
+// ---------------------------------------------------------------------------
+const shotsApi = (path: string, method = "GET", body?: unknown) =>
+  api(`/web-series/shots${path}`, {
+    method,
+    useAdminToken: true,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  } as any);
+
+export const useShotsBanners = () =>
+  useQuery({ queryKey: ["shots-banners"], queryFn: () => shotsApi("/banners") });
+
+export const useShotsCategories = () =>
+  useQuery({ queryKey: ["shots-categories"], queryFn: () => shotsApi("/categories") });
+
+const useShotsMutation = <T = any>(fn: (v: T) => Promise<any>, key: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, T>({
+    mutationFn: fn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [key] });
+      queryClient.invalidateQueries({ queryKey: ["shots-categories"] });
+    },
+  });
+};
+
+export const useSaveShotsBanner = () =>
+  useShotsMutation<{ id?: string; data: any }>(
+    ({ id, data }) => (id ? shotsApi(`/banners/${id}`, "PUT", data) : shotsApi("/banners", "POST", data)),
+    "shots-banners",
+  );
+export const useDeleteShotsBanner = () =>
+  useShotsMutation<string>((id) => shotsApi(`/banners/${id}`, "DELETE"), "shots-banners");
+export const useSaveShotsCategory = () =>
+  useShotsMutation<{ id?: string; data: any }>(
+    ({ id, data }) => (id ? shotsApi(`/categories/${id}`, "PUT", data) : shotsApi("/categories", "POST", data)),
+    "shots-categories",
+  );
+export const useDeleteShotsCategory = () =>
+  useShotsMutation<string>((id) => shotsApi(`/categories/${id}`, "DELETE"), "shots-categories");

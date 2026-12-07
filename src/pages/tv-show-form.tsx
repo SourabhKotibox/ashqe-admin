@@ -133,7 +133,7 @@ export default function TvShowForm() {
   const { data: me, isFetched: meFetched } = useGetMe();
   const isCreator = me?.role === "influencer";
   const staffCatalog = meFetched && !isCreator;
-  const { data: categoriesData } = useGetCategoriesList({ limit: 100, admin: true, enabled: staffCatalog });
+  const { data: categoriesData } = useGetCategoriesList({ limit: 100, admin: true, scope: isVertical ? "shots" : undefined, enabled: staffCatalog });
   const categoriesList = (categoriesData as any)?.data || [];
   const { data: sectionsData } = useGetSections({ contentType: "tvShow", activeOnly: true });
   const sectionOptions = sectionsData?.data?.map((s: any) => ({ id: s.id || s._id, title: s.title })) || [];

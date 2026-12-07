@@ -130,6 +130,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           children: [
             { href: "/vertical-series", label: "Vertical Series", icon: Smartphone, permission: "tvShows" },
             { href: "/vertical-series/episodes", label: "Episodes", icon: Video, permission: "tvShows" },
+            { href: "/vertical-series/shorts-page", label: "Shorts Page", icon: LayoutList, permission: "tvShows" },
           ],
         },
         {
