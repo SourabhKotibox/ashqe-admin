@@ -68,6 +68,9 @@ export const CREATOR_ROUTES: { prefix: string; module: string | null; section: s
   { prefix: "/tv-shows", module: "tvShows", section: "tvShows" },
   { prefix: "/episodes", module: "tvShows", section: "tvShows" },
   { prefix: "/seasons", module: "tvShows", section: "tvShows" },
+  // Vertical (9:16) series and their episodes share the tvShows module, like the API.
+  // The Shorts page manager (/vertical-series/shorts-page) stays staff-only.
+  { prefix: "/vertical-series", module: "tvShows", section: "verticalSeries" },
   { prefix: "/languages", module: "languages", section: "languages" },
   { prefix: "/genres", module: "genres", section: "genres" },
   { prefix: "/actors", module: "actors", section: "actors" },
@@ -228,7 +231,12 @@ export function catalogModuleKey(kind: CatalogPermissionKind) {
   return CATALOG_MODULE_KEYS[kind];
 }
 
+const CREATOR_BLOCKED_PREFIXES = ["/vertical-series/shorts-page"];
+
 function matchCreatorRoute(path: string) {
+  if (CREATOR_BLOCKED_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + "/"))) {
+    return undefined;
+  }
   return CREATOR_ROUTES
     .filter((route) => path === route.prefix || path.startsWith(`${route.prefix}/`))
     .sort((a, b) => b.prefix.length - a.prefix.length)[0];
@@ -257,6 +265,12 @@ function packAllows(moduleName: string | null | undefined, ...actions: string[])
 export function influencerMayOpenPath(path: string, sections?: readonly string[] | null) {
   const match = matchCreatorRoute(path);
   if (!match) return false;
+  // Sections issued before vertical series joined the creator pack have no
+  // "verticalSeries" entry; those creators still get it through the tvShows section.
+  if (match.section === "verticalSeries") {
+    if (!Array.isArray(sections)) return packAllows(match.module, "canView", "canUpload");
+    return sections.includes("verticalSeries") || sections.includes("tvShows");
+  }
   if (match.section === "earnings") return true;
   if (Array.isArray(sections)) {
     if (match.section == null) return true;

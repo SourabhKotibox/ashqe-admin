@@ -97,6 +97,11 @@ export default function CreatorDashboard() {
                 <Upload className="h-4 w-4" /> Upload movie
               </Button>
             )}
+            {canOpen("/vertical-series") && (
+              <Button variant="outline" onClick={() => setLocation("/vertical-series/new")} className="gap-2">
+                Create vertical series
+              </Button>
+            )}
             {canOpen("/tv-shows") && (
               <Button variant="outline" onClick={() => setLocation("/tv-shows/new")} className="gap-2">
                 <Tv className="h-4 w-4" /> Create series
@@ -185,8 +190,11 @@ export default function CreatorDashboard() {
               <p className="py-6 text-center text-sm text-muted-foreground">No recent submissions.</p>
             ) : (summary.recentSubmissions || []).map((item: any) => {
               const status = item.status || "draft";
-              const isSeries = item.type === "tv" || item.type === "tvShow" || item.type === "webseries";
-              const href = isSeries ? `/tv-shows/${item.id}/edit` : `/movies/${item.id}/edit`;
+              const isVertical = item.type === "verticalSeries";
+              const isSeries = isVertical || item.type === "tv" || item.type === "tvShow" || item.type === "webseries";
+              const href = isVertical
+                ? `/vertical-series/${item.id}/edit`
+                : isSeries ? `/tv-shows/${item.id}/edit` : `/movies/${item.id}/edit`;
               return (
                 <button
                   key={item.id || item.title}
@@ -197,7 +205,7 @@ export default function CreatorDashboard() {
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{item.title || "Untitled"}</p>
                     <p className="text-xs text-muted-foreground">
-                      {isSeries ? "Series" : "Movie"}
+                      {isVertical ? "Vertical Series" : isSeries ? "Series" : "Movie"}
                       {item.updatedAt ? ` · ${fmtDateTime(item.updatedAt)}` : ""}
                     </p>
                   </div>

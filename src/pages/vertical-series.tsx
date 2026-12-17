@@ -20,8 +20,18 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import {
-  useGetTVShows, useDeleteTVShow, useUpdateTVShowStatus, getImageUrl,
+  useGetTVShows, useDeleteTVShow, useUpdateTVShowStatus, getImageUrl, useGetMe,
 } from "@/lib/api-client";
+import { SubmitForReviewButton } from "@/components/submit-for-review";
+import { CREATOR_REMOVAL_NOTE } from "@/lib/creator-access";
+
+const CREATOR_STATUS_BADGES: Record<string, { label: string; className: string }> = {
+  draft: { label: "Draft", className: "bg-muted text-foreground/70" },
+  processing: { label: "Processing", className: "bg-blue-500/20 text-blue-400" },
+  moderation: { label: "In Review", className: "bg-amber-500/20 text-amber-400" },
+  rejected: { label: "Rejected", className: "bg-primary/20 text-primary" },
+  published: { label: "Published", className: "bg-green-500/20 text-green-400" },
+};
 
 const PAGE_SIZE = 20;
 
@@ -40,11 +50,13 @@ export default function VerticalSeriesPage() {
   const [confirmDelete, setConfirmDelete] = useState<any | null>(null);
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const { data: me } = useGetMe();
+  const isCreator = me?.role === "influencer";
 
   const { data, isLoading } = useGetTVShows({
     contentType: "webSeries",
     search: searchQuery || undefined,
-    status: statusFilter !== "all" ? (statusFilter === "active" ? "published" : "draft") : undefined,
+    status: statusFilter !== "all" ? (statusFilter === "active" ? "published" : statusFilter === "inactive" ? "draft" : statusFilter) : undefined,
     page,
     limit: PAGE_SIZE,
   });
@@ -63,6 +75,7 @@ export default function VerticalSeriesPage() {
     setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
 
   const handleToggleStatus = async (show: any) => {
+    if (isCreator) return;
     try {
       const newStatus = show.status === "published" ? "draft" : "published";
       await updateMutation.mutateAsync({ id: show._id, data: { status: newStatus } });
@@ -140,7 +153,11 @@ export default function VerticalSeriesPage() {
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
+        {isCreator && (
+          <p className="text-sm text-muted-foreground">{CREATOR_REMOVAL_NOTE}</p>
+        )}
         {/* Bulk action */}
+        {!isCreator && <>
         <Select value={bulkAction} onValueChange={setBulkAction}>
           <SelectTrigger className="w-36 bg-card border-border text-foreground h-10 rounded-lg text-sm">
             <SelectValue placeholder="Action" />
@@ -156,6 +173,7 @@ export default function VerticalSeriesPage() {
           className="bg-primary hover:bg-primary/90 text-white h-10 px-5 rounded-lg font-semibold text-sm">
           Apply
         </Button>
+        </>}
 
         <div className="flex-1" />
 
@@ -167,6 +185,8 @@ export default function VerticalSeriesPage() {
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="active">Published</SelectItem>
             <SelectItem value="inactive">Draft</SelectItem>
+            {isCreator && <SelectItem value="moderation">In Review</SelectItem>}
+            {isCreator && <SelectItem value="rejected">Rejected</SelectItem>}
           </SelectContent>
         </Select>
 
@@ -266,9 +286,23 @@ export default function VerticalSeriesPage() {
                       </span>
                     </TableCell>
                     <TableCell>
+                      {isCreator ? (() => {
+                        const badge = CREATOR_STATUS_BADGES[show.status || "draft"] || CREATOR_STATUS_BADGES.draft;
+                        return (
+                          <div>
+                            <span className={"inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium " + badge.className}>
+                              {badge.label}
+                            </span>
+                            {show.status === "rejected" && show.rejectionReason && (
+                              <p className="text-[11px] text-rose-400 mt-1 max-w-[180px]">{show.rejectionReason}</p>
+                            )}
+                          </div>
+                        );
+                      })() : (
                       <Switch checked={show.status === "published"}
                         onCheckedChange={() => handleToggleStatus(show)}
                         className="data-[state=checked]:bg-primary" />
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
@@ -282,11 +316,22 @@ export default function VerticalSeriesPage() {
                           title="Edit">
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
+                        {isCreator && (
+                          <SubmitForReviewButton
+                            compact
+                            id={show._id}
+                            kind="tv"
+                            status={show.status}
+                            blockReason={show.status === "processing" ? "Video is still processing. Submit once HLS is ready." : undefined}
+                          />
+                        )}
+                        {!isCreator && (
                         <button onClick={() => setConfirmDelete(show)}
                           className="h-8 w-8 flex items-center justify-center rounded-lg bg-primary/15 text-primary hover:bg-primary/30/30 transition-colors"
                           title="Delete">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

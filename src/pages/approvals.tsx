@@ -21,6 +21,7 @@ interface PendingItem {
   name?: string;
   type?: string;
   kind: Kind;
+  contentType?: string;
   status?: string;
   createdAt?: string;
   createdBy?: { name?: string; email?: string };
@@ -126,7 +127,7 @@ export default function ApprovalsPage() {
     return <Film className="h-4 w-4" />;
   };
 
-  const typeLabel = (item: PendingItem) => (item.kind === "tv" ? "Web Series" : item.kind || "movie");
+  const typeLabel = (item: PendingItem) => (item.kind === "tv" ? (item.contentType === "webSeries" ? "Vertical Series" : "Web Series") : item.kind || "movie");
 
   return (
     <div className="min-h-screen bg-background">
@@ -277,7 +278,12 @@ function MoviePreview({ id, seed }: { id: string; seed: PendingItem }) {
 function SeriesPreview({ id, seed }: { id: string; seed: PendingItem }) {
   const { data, isLoading } = useGetTVShowById(id);
   const show = (data as any)?.data || seed;
-  const episodesQuery = useGetEpisodeList({ tvShowId: id, limit: 50 });
+  const isVerticalSeed = seed.contentType === "webSeries";
+  const episodesQuery = useGetEpisodeList(
+    isVerticalSeed
+      ? { tvShowId: id, limit: 50, contentType: "webSeries", basePath: "/web-series/episodes" }
+      : { tvShowId: id, limit: 50 },
+  );
   const episodes = episodesQuery.data?.data || show.episodes || [];
   const trailer = mediaUrl(show.trailerUrl || show.hlsUrl);
   const sources = [
